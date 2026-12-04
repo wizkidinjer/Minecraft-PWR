@@ -1,8 +1,8 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-from geometry import bare_core
-from analytical import spatial_exact
+from geom import bare_core
+from analytical import spatialExact
 
 
 def convergence(dim=3):
@@ -11,7 +11,7 @@ def convergence(dim=3):
     for n in [1, 2, 4, 8]:
         s = bare_core(shape=(2,) * dim, subdiv=n)
 
-        error, h, N = spatial_exact(s, s.phi, 0)
+        error, h, N = spatialExact(s, s.k, 0)
 
         hs.append(h)
         errors.append(error)
@@ -33,6 +33,17 @@ def plot_convergence():
     plt.grid()
     plt.show()
 
+
+def testSpatialConvergence():
+    hs, errors, Ns = convergence(3)
+
+    order = np.log(errors[:-1] / errors[1:]) / np.log(
+        hs[:-1] / hs[1:]
+    )
+
+    print("Observed order:", order)
+
+    assert order[-1] > 1.8
 
 if __name__ == "__main__":  # only runs if i run thsi file not import
     plot_convergence()

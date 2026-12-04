@@ -7,8 +7,6 @@ from grid import Grid
 from mats import M
 import numpy as np
 import scipy.sparse as ss
-import matplotlib.pyplot as plt
-
 
 class Sptl:
     def __init__(self, grid: Grid):
@@ -219,47 +217,5 @@ class Sptl:
 
             img.cell_data[f"Flux Group {g + 1}"] = vtk_order(full)
 
-        img.save("fancy/pv/" + filename)
+        img.save("visuals/pv/" + filename)
         print("VTK saved")
-
-    def analy(self, phi_n, homomat, alfa=0):
-        """verifies the 2d and 3d numerical solver via the analytical
-        homogeneou solution using multiplicative block-centered cosines.
-
-        verifies numerical k with the buckling of the homogeneous bare core."""
-        D = M[homomat].D[0]
-
-        coords = self.grid.map[self.activeIDX]
-
-        h = self.h
-        L = np.ptp(coords, axis=0) * 100 + h
-        x = (coords - coords.min(axis=0)) * 100 + h / 2
-
-        B = np.pi / (L + alfa * 2 * D)
-
-        exact = np.prod(np.cos(B * (x - L / 2)), axis=1)
-        exact /= np.linalg.norm(exact)
-
-        N = len(coords)
-        numerical = phi_n[:N] / np.linalg.norm(phi_n[:N])
-        # numerical /= np.linalg.norm(numerical)
-
-        error = np.linalg.norm(exact - numerical)
-
-        return error, np.max(h), N
-
-
-A = np.array(
-    [
-        [0, 1, 0],
-        [1, 1, 0],
-        [0, 0, 0],
-        [1, 0, 0],
-        [0, 1, 1],
-        [1, 1, 1],
-        [0, 0, 1],
-        [1, 0, 1],
-    ]
-)
-
-MMat = np.array([0, 0, 0, 0, 0, 0, 0, 0])

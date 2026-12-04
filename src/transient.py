@@ -5,7 +5,6 @@ from spatial import Sptl
 import numpy as np
 import scipy.sparse as ss
 from scipy.sparse.linalg import splu
-import matplotlib.pyplot as plt
 
 
 class Transient:

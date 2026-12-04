@@ -147,4 +147,4 @@ class Grid:
         order = np.lexsort((self.map[:, 0], self.map[:, 1], self.map[:, 2]))
         grid.cell_data["material"] = self.mat[order].astype(int)
 
-        grid.save(f"fancy/pv/{filename}")
+        grid.save(f"visuals/pv/{filename}")

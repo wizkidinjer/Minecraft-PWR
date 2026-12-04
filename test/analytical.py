@@ -4,27 +4,29 @@ import scipy.sparse as ss
 from scipy.sparse.linalg import expm_multiply
 
 
-def spatialExact(s, phi_n, homomat, alfa=0):
-    D = M[homomat].D[0]
+def spatialExact(s, k_n, homomat):
+    mat = M[homomat]
 
     coords = s.grid.map[s.activeIDX]
 
     h = s.h
     L = np.ptp(coords, axis=0) * 100 + h
-    x = (coords - coords.min(axis=0)) * 100 + h / 2
 
-    B = np.pi / (L + alfa * 2 * D)
+    B2 = np.sum((np.pi / L)**2)
 
-    exact = np.prod(np.cos(B * (x - L / 2)), axis=1)
-    exact /= np.linalg.norm(exact)
+    D = np.asarray(mat.D)
+    rem = np.asarray(mat.rem)
+    f = np.asarray(mat.f)
 
-    N = len(coords)
-    numerical = phi_n[:N]
-    numerical = numerical / np.linalg.norm(numerical)
+    removal = D * B2 + rem
 
-    error = np.linalg.norm(exact - numerical)
+    k_exact = (
+        f[0] + f[1] * mat.s[0][1] / removal[1]
+    ) / removal[0]
 
-    return error, np.max(h), N
+    error = abs(k_exact - k_n)
+
+    return error, np.max(h), len(coords)
 
 
 def transientExact(s, times, phi0, v=(1.4e9, 2.2e5)):

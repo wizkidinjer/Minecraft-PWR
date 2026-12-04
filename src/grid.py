@@ -73,7 +73,7 @@ class Grid:
         self.map = map.astype(float)  # helps in subdividing
         self.mat = mat
         self.N=np.ptp(self.map,axis=0).astype(int)+1
-        self.h=np.array([1,1,1])
+        self.h=np.ones(coo.shape[1])
         # self.subdivide()
 
     def subdivide(self, Nx=5, Ny=5, Nz=5):
@@ -148,30 +148,3 @@ class Grid:
         grid.cell_data["material"] = self.mat[order].astype(int)
 
         grid.save(f"fancy/pv/{filename}")
-
-
-# A = np.array(
-#     [
-#         [0, 0, 0],
-#         [0, 1, 0],
-#         [1, 1, 0],
-#         [1, 0, 0],
-#         [0, 0, 1],
-#         [0, 1, 1],
-#         [1, 1, 1],
-#         [1, 0, 1],
-#     ]
-# )
-# M = np.array([1, 2, 3, 4, 5, 6, 7, 8])
-
-# # A = np.array([[0, 1], [1, 1], [0, 0], [1, 0]])
-# # M = np.array([1, 2, 3, 4])
-
-
-# A = np.array([[0, 0, 0], [0, 0, 1]])
-# M = np.array([10,11])
-# G = Grid((A, M))
-# G.subdivide()
-# G.xport()
-
-# G.plot()

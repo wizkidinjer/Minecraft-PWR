@@ -6,6 +6,10 @@ __pycache__/
 venv/
 .pytest_cache/
 .ipynb_checkpoints/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
 
 # Solver outputs (fixtures/ is committed, results are not)
 results/

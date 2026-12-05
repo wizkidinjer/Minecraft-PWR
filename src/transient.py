@@ -54,18 +54,20 @@ class T6GFull(Transient):
         """builds the operator D P Lambda from cross sections"""
         s, N = self.spatial, self.N
         IN = ss.identity(N, format="csr")
-        X = ss.vstack([ss.diags(s.V * s.chi[:, 0]), 
-                       ss.diags(s.V * s.chi[:, 1])]) # 2n x n (emit)
+        X = s.V* s.chi[0,:].reshape(2,1)
+
         R = ss.hstack([ss.diags(s.f[:, 0]),ss.diags(s.f[:, 1])]) # N x 2N collect
         
-        self.D = X @ ss.kron(self.lam[None, :], IN) # 2x6
-        self.P = ss.kron(self.beta[:, None], IN) @ R # 6 x2
+        self.D = ss.kron(X @ self.lam.T,IN)# 2nx6n
+        self.P= ss.kron(self.beta.reshape(6,1),R) #6n 2n
 
-        self.Lam = ss.kron(ss.diags(self.lam), IN) #6x6
+        self.Lam = ss.kron(ss.diags(self.lam), IN) #6nx6n
+
     def prep(self):
         self.operators()
         s, N, dt = self.spatial, self.N, self.dt
         b = self.beta.sum()
+        
         Aphi = self.invv / dt + s.L - (1 - b) * s.F # top-left
         T = ss.identity(6 * N) / dt + self.Lam # bottom right
         A = ss.bmat([[Aphi, -self.D],

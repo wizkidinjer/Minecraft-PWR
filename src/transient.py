@@ -45,6 +45,7 @@ class T6GFull(Transient):
 
     def __init__(self, spatial, dt, beta, lam, v=(1.4e9, 2.2e5)):
         super().__init__(spatial, dt, v)  # gives dt, M,v
+        self.phi = self.spatial.phi.copy()
         self.N = len(spatial.active)
         self.beta = np.asarray(beta, float)
         self.lam = np.asarray(lam, float)
@@ -57,26 +58,30 @@ class T6GFull(Transient):
 
         R = ss.hstack([ss.diags(s.f[:, 0]), ss.diags(s.f[:, 1])])  # N x 2N collect
 
-        self.D = ss.kron(X @ self.lam.reshape(1,6), IN)  # 2nx6n
+        self.D = ss.kron(X @ self.lam.reshape(1, 6), IN)  # 2nx6n
         self.P = ss.kron(self.beta.reshape(6, 1), R)  # 6n 2n
 
         self.Lam = ss.kron(ss.diags(self.lam), IN)  # 6nx6n
 
     def prep(self):
+        """builds the concatenation of Phi and C equations"""
         self.operators()
         s, N, dt = self.spatial, self.N, self.dt
         b = self.beta.sum()
 
         Aphi = self.M / dt + s.L - (1 - b) * s.F  # top-left
         T = ss.identity(6 * N) / dt + self.Lam  # bottom right
-        A = ss.bmat([[Aphi, -self.D], 
-                    [-self.P, T]], format="csc")  # shoutout this function
+        A = ss.bmat(
+            [[Aphi, -self.D], [-self.P, T]], format="csc"
+        )  # shoutout this function
         self.lu = splu(A)
+        self.C = (self.P @ self.phi) / self.Lam.diagonal()
 
     def step(self):
-        N,dt=self.N,self.dt
-        rhs=np.concatenate([self.M@self.phi/dt, self.C/dt])
+        """one backward euler step"""
+        N, dt = self.N, self.dt
+        rhs = np.concatenate([self.M @ self.phi / dt, self.C / dt])
 
-        y=self.lu.solve(rhs)
-        self.phi=y[:2*N]
-        self.C=y[2*N:]
+        y = self.lu.solve(rhs)
+        self.phi = y[: 2 * N]
+        self.C = y[2 * N :]

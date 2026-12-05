@@ -40,84 +40,34 @@ class Transient:
         return times, hist
 
 
-class Transient6G(Transient):
-    """Six delayed precursor groups with backward Euler
-    built off Transient()"""
 
-    def __init__(self, spatial: Sptl, dt, beta, lam, v=(1.4e9, 2.2e5)):
-        super().__init__(spatial, dt, v)  # creates same vars as Transient
-
+class T6GFull(Transient):
+    """monolithic 8N x 8N backward Euler, six precursor families"""
+    def __init__(self, spatial, dt, beta, lam, v=(1.4e9, 2.2e5)):
+        super().__init__(spatial, dt, v) # gives dt, M,v
+        self.M=self.invv
         self.N = len(spatial.active)
-        self.G = spatial.G
+        self.beta = np.asarray(beta, float)
+        self.lam = np.asarray(lam, float)
+        
+    def operators(self):
+        """builds the operator D P Lambda from cross sections"""
+        s, N = self.spatial, self.N
+        IN = ss.identity(N, format="csr")
+        X = ss.vstack([ss.diags(s.V * s.chi[:, 0]), 
+                       ss.diags(s.V * s.chi[:, 1])]) # 2n x n (emit)
+        R = ss.hstack([ss.diags(s.f[:, 0]),ss.diags(s.f[:, 1])]) # N x 2N collect
+        
+        self.D = X @ ss.kron(self.lam[None, :], IN) # 2x6
+        self.P = ss.kron(self.beta[:, None], IN) @ R # 6 x2
 
-        self.beta = np.asarray(beta, dtype=float)
-        self.lam = np.asarray(lam, dtype=float)
-        self.q = np.zeros((6, self.N)) #if source later
-        self.phi = np.zeros(self.G * self.N)
-
-    def production(self, phi):
-        """Integrated fission neutron production per cell."""
-        return self.spatial.V * np.sum(
-            self.spatial.f * phi.reshape(self.G, self.N).T, axis=1
-        )
-
-    def birth(self, source):
-        """Distribute a cell source into energy groups."""
-        return (self.spatial.chi * source[:, None]).T.ravel()
-
+        self.Lam = ss.kron(ss.diags(self.lam), IN) #6x6
     def prep(self):
-        """Construct and factorize the reduced BE system."""
-
-        self.c = self.invv.diagonal() / self.dt
-
-        self.denom = 1 + self.dt * self.lam
-
-        self.a = 1 - np.sum(self.beta / self.denom)
-
-        A = (ss.diags(self.c) + self.spatial.L - self.a * self.spatial.F).tocsc()
-
+        self.operators()
+        s, N, dt = self.spatial, self.N, self.dt
+        b = self.beta.sum()
+        Aphi = self.invv / dt + s.L - (1 - b) * s.F # top-left
+        T = ss.identity(6 * N) / dt + self.Lam # bottom right
+        A = ss.bmat([[Aphi, -self.D],
+        [-self.P, T ]], format="csc") # looks like 5
         self.lu = splu(A)
-
-    def step(self, source=None):
-        """Advance flux and precursor inventories."""
-
-        delayed = (self.lam / self.denom) @ self.q
-
-        rhs = self.c * self.phi + self.birth(delayed)
-
-        if source is not None:
-            rhs += source
-
-        self.phi = self.lu.solve(rhs)
-
-        p = self.production(self.phi)
-
-        self.q = (self.q + self.dt * self.beta[:, None] * p) / self.denom[:, None]
-
-        return self.phi, self.q
-
-    def run(self, howlong, phi0, q0=None, source=None):
-
-        self.phi = np.asarray(phi0, dtype=float).copy()
-
-        if q0 is None:
-            p = self.production(self.phi)
-            self.q = (self.beta / self.lam)[:, None] * p
-        else:
-            self.q = np.asarray(q0, dtype=float).copy()
-
-        self.prep()
-
-        nsteps = int(round(howlong / self.dt))
-        times = np.arange(nsteps + 1) * self.dt
-
-        hist = np.empty((len(times), self.G * self.N))
-        qhist = np.empty((len(times), 6, self.N))
-
-        hist[0] = self.phi
-        qhist[0] = self.q
-
-        for i in range(1, len(times)):
-            hist[i], qhist[i] = self.step(source)
-
-        return times, hist, qhist

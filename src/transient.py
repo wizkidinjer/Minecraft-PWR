@@ -13,13 +13,13 @@ class Transient:
         self.dt = dt
         self.v = v
 
-        self.invv = ss.diags(
+        self.M = ss.diags(
             self.spatial.V * np.repeat(1 / np.asarray(self.v), len(self.spatial.active))
         ).tocsc()
         # sparse diag matrix of 1/velocity. only 2 velocities
 
     def prep(self):
-        self.c = self.invv.diagonal() / self.dt
+        self.c = self.M.diagonal() / self.dt
         A = (ss.diags(self.c) + self.spatial.L - self.spatial.F).tocsc()
         self.lu = splu(A)
 
@@ -40,36 +40,43 @@ class Transient:
         return times, hist
 
 
-
 class T6GFull(Transient):
     """monolithic 8N x 8N backward Euler, six precursor families"""
+
     def __init__(self, spatial, dt, beta, lam, v=(1.4e9, 2.2e5)):
-        super().__init__(spatial, dt, v) # gives dt, M,v
-        self.M=self.invv
+        super().__init__(spatial, dt, v)  # gives dt, M,v
         self.N = len(spatial.active)
         self.beta = np.asarray(beta, float)
         self.lam = np.asarray(lam, float)
-        
+
     def operators(self):
         """builds the operator D P Lambda from cross sections"""
         s, N = self.spatial, self.N
         IN = ss.identity(N, format="csr")
-        X = s.V* s.chi[0,:].reshape(2,1)
+        X = s.V * s.chi[0, :].reshape(2, 1)
 
-        R = ss.hstack([ss.diags(s.f[:, 0]),ss.diags(s.f[:, 1])]) # N x 2N collect
-        
-        self.D = ss.kron(X @ self.lam.T,IN)# 2nx6n
-        self.P= ss.kron(self.beta.reshape(6,1),R) #6n 2n
+        R = ss.hstack([ss.diags(s.f[:, 0]), ss.diags(s.f[:, 1])])  # N x 2N collect
 
-        self.Lam = ss.kron(ss.diags(self.lam), IN) #6nx6n
+        self.D = ss.kron(X @ self.lam.reshape(1,6), IN)  # 2nx6n
+        self.P = ss.kron(self.beta.reshape(6, 1), R)  # 6n 2n
+
+        self.Lam = ss.kron(ss.diags(self.lam), IN)  # 6nx6n
 
     def prep(self):
         self.operators()
         s, N, dt = self.spatial, self.N, self.dt
         b = self.beta.sum()
-        
-        Aphi = self.invv / dt + s.L - (1 - b) * s.F # top-left
-        T = ss.identity(6 * N) / dt + self.Lam # bottom right
-        A = ss.bmat([[Aphi, -self.D],
-        [-self.P, T ]], format="csc") # looks like 5
+
+        Aphi = self.M / dt + s.L - (1 - b) * s.F  # top-left
+        T = ss.identity(6 * N) / dt + self.Lam  # bottom right
+        A = ss.bmat([[Aphi, -self.D], 
+                    [-self.P, T]], format="csc")  # shoutout this function
         self.lu = splu(A)
+
+    def step(self):
+        N,dt=self.N,self.dt
+        rhs=np.concatenate([self.M@self.phi/dt, self.C/dt])
+
+        y=self.lu.solve(rhs)
+        self.phi=y[:2*N]
+        self.C=y[2*N:]

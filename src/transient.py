@@ -74,7 +74,12 @@ class T6GFull(Transient):
         A = ss.bmat(
             [[Aphi, -self.D], [-self.P, T]], format="csc"
         )  # shoutout this function
-        self.lu = splu(A)
+        self.lu = splu(
+            A,
+            permc_spec="MMD_AT_PLUS_A",
+            diag_pivot_thresh=0.0,
+            options=dict(SymmetricMode=True),
+        )  # modifications to solve speed, this is AIsuggeton
 
     def initial(self):
         """meant to solve for initial precursor

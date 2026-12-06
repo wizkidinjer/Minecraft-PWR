@@ -75,6 +75,11 @@ class T6GFull(Transient):
             [[Aphi, -self.D], [-self.P, T]], format="csc"
         )  # shoutout this function
         self.lu = splu(A)
+
+    def initial(self):
+        """meant to solve for initial precursor
+        would put in prep() but if i move a rod i think that would be problem"""
+        self.prep()
         self.C = (self.P @ self.phi) / self.Lam.diagonal()
 
     def step(self):
@@ -85,3 +90,4 @@ class T6GFull(Transient):
         y = self.lu.solve(rhs)
         self.phi = y[: 2 * N]
         self.C = y[2 * N :]
+        return self.phi, self.C

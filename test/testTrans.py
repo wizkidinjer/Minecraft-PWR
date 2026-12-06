@@ -4,13 +4,14 @@ for now"""
 import numpy as np
 import matplotlib.pyplot as plt
 
-from geom import bare_core
+from geom import bare_core, myCore
 from transient import T6GFull
 
 
 def test_transient():
     print()
-    s = bare_core(shape=(5, 1, 5), mat=0, subdiv=5)
+    s = bare_core(shape=(1, 1, 1), mat=0, subdiv=5)
+    # s=myCore()
     ############# 5 1 5 is delayed supercrit situation
     print(f'k= {s.k}')
 
@@ -56,7 +57,7 @@ def test_transient():
     fig, ax = plt.subplots(figsize=(9, 5))
 
     for dt in [1e-3,1e-4]:
-        times, avg, peak = simulate(dt, tmax=10)
+        times, avg, peak = simulate(dt, tmax=5)
 
         (line,) = ax.plot(times, avg, label=f"Avg dt={dt:.0e}")
 

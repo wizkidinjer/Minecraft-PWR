@@ -23,3 +23,16 @@ def bare_core(shape=(2, 2, 2), mat=0, subdiv=4, alfa=0):
     s.keig()
 
     return s
+
+def myCore(subdiv=4,alfa=0):
+    mat = np.ones((5, 6, 5), dtype=int)
+    mat[1:-1, 1:-1, 1:-1] = 0
+
+    coords = np.indices(mat.shape).reshape(3, -1).T
+    materials = mat[tuple(coords.T)]
+    G=Grid((coords,materials))
+    G.subdivide(*([subdiv]*3))
+    s=Sptl(G)
+    s.build(alfa)
+    s.keig()
+    return s

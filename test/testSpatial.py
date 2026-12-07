@@ -15,35 +15,40 @@ def convergence(dim=3):
 
         hs.append(h)
         errors.append(error)
-        Ns.append(N)
+        # Ns.append(N)
 
-    return np.array(hs), np.array(errors), np.array(Ns)
+    return np.array(hs), np.array(errors)
 
 
-def plot_convergence():
-    hs, errors, Ns = convergence(3)
+def plot_convergence(hs, errors):
+    plt.figure()
 
     plt.loglog(hs, errors, "o-", label="Numerical")
-
     plt.loglog(hs, errors[-1] * (hs / hs[-1]) ** 2, "k--", label="Second order")
 
     plt.xlabel("h (cm)")
     plt.ylabel("Error")
     plt.legend()
-    plt.grid()
+    plt.grid(True, which="both")
+    plt.tight_layout()
+
+    plt.savefig("visuals/tests/spatialConv.png", dpi=300)
     plt.show()
 
 
 def testSpatialConvergence():
-    hs, errors, Ns = convergence(3)
+    print()
+    hs, errors = convergence(3)
 
-    order = np.log(errors[:-1] / errors[1:]) / np.log(
-        hs[:-1] / hs[1:]
-    )
-
+    order = np.log(errors[:-1] / errors[1:]) / np.log(hs[:-1] / hs[1:])
+    for k in range(len(errors)):
+        print(hs[k], "   ", errors[k])
     print("Observed order:", order)
+
+    plot_convergence(hs, errors)
 
     assert order[-1] > 1.8
 
-if __name__ == "__main__":  # only runs if i run thsi file not import
-    plot_convergence()
+
+if __name__ == "__main__":
+    testSpatialConvergence()

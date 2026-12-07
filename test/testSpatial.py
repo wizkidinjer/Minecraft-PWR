@@ -7,13 +7,13 @@ from analytical import spatialExact
 
 def convergence():
     """runs spatialExact() comparison to find k errors and phi errors"""
-    hs, kes,phies, Ns = [], [], [],[]
+    hs, kes, phies, Ns = [], [], [], []
 
     for n in [1, 2, 4, 8]:
-        s = bare_core(shape=(2,2,2), subdiv=n) #make 4 cores
+        s = bare_core(shape=(2, 2, 2), subdiv=n)  # make 4 cores
 
-        ke,phie, h, N = spatialExact(s, s.k, 0)
-        #get errors from true k
+        ke, phie, h, N = spatialExact(s, s.k, 0)
+        # get errors from true k
 
         hs.append(h)
 
@@ -21,16 +21,16 @@ def convergence():
         phies.append(phie)
         Ns.append(N)
 
-    return np.array(hs), np.array(kes),np.array(phies),np.array(Ns)
+    return np.array(hs), np.array(kes), np.array(phies), np.array(Ns)
 
 
-def plot_convergence(hs, kes,phies):
+def plot_convergence(hs, kes, phies):
     """plots the convergence on loglog"""
     plt.figure()
 
     plt.loglog(hs, kes, "o-", label="Numerical k")
-    plt.loglog(hs, kes[-1] /10*(hs / hs[-1]) ** 2, "k--", label="Second order")
-    plt.loglog(hs,phies,'o-',label="Numerical PHI")
+    plt.loglog(hs, kes[-1] / 10 * (hs / hs[-1]) ** 2, "k--", label="Second order")
+    plt.loglog(hs, phies, "o-", label="Numerical PHI")
 
     plt.xlabel("h (cm)")
     plt.ylabel("Error")
@@ -39,13 +39,13 @@ def plot_convergence(hs, kes,phies):
     plt.tight_layout()
 
     plt.savefig("visuals/tests/spatialConv.png", dpi=300)
-    plt.show()
+    # plt.show()
 
 
 def testSpatialConvergence():
     """prints the convergence vals and order"""
     print()
-    hs, kes,phies ,Ns= convergence()
+    hs, kes, phies, Ns = convergence()
 
     korder = np.log(kes[:-1] / kes[1:]) / np.log(hs[:-1] / hs[1:])
 

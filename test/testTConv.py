@@ -42,7 +42,7 @@ def plot_convergence(dts, errors):
     plt.figure()
 
     plt.loglog(dts, errors, "o-", label="Numerical")
-    plt.loglog(dts, errors[-1] * (dts / dts[-1]), "k--", label="First order")
+    plt.loglog(dts, errors[-1] * 2(dts / dts[-1]), "k--", label="First order")
 
     plt.xlabel("dt (s)")
     plt.ylabel("Error")
@@ -51,7 +51,7 @@ def plot_convergence(dts, errors):
     plt.tight_layout()
 
     plt.savefig("visuals/tests/temporalConv.png", dpi=300)
-    plt.show()
+    # plt.show()
 
 
 def testTemporalConvergence():

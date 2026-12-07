@@ -222,16 +222,24 @@ class Sptl:
         img.save("visuals/pv/" + filename)
         print("VTK saved")
 
-    def rodIDX(self, x: int, z: int):
+    def rodIDX(self, x: int, z: int,pctIn,alfa=0):
         """x and z are which block's rod you want to move"""
         x, z = x + 0.4, z + 0.4
         xclose = np.isclose(self.coords[:, 0], x)
         zclose = np.isclose(self.coords[:, 2], z)
-        return np.where(xclose & zclose)[0]
-        # finds the indices that matches x AND z location of interest
+        idxs=np.where(xclose&zclose)[0]
+        #finds where both x and z are the location of interest
 
-    def replace(self, idx, matID, alfa=0):
-        self.grid.mat[self.activeIDX[idx]] = matID
-        self.active[idx] = matID
-        # replace the material in both the active array and the total mat array
+        idxs=idxs[np.argsort(self.coords[idx,1])[::-1]]
+        #sorts from highest to lowest
+
+        #find number of cells to insert rod based on pctIn
+        n=int(np.floor(len(idxs)*np.clip(percent,0,100)/100+.5))
+        #clip just protects against misinput
+        #basically just (0.pctIn * 3) if 3 cells tall, add .5 and floor
+        self.active[idx[:n]]=1
+        self.active[idx[n:]]=0
+        self.grid.mat[self.activeIDX[idx]]=self.active[idx]
+        #send new data back to grid shape
         self.build(alfa)
+

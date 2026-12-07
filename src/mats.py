@@ -1,7 +1,7 @@
 """building materials to call within the grid
 so that the solver can simply query the properties of the local blocks"""
 
-from dataclasses import dataclass
+import numpy as np
 
 
 class Material:  # nvm i dont
@@ -32,6 +32,9 @@ fuel = Material(
 frod = Material(
     "FuelRod", (1.5, 0.4), (0.010, 0.130), ((0.0, 0.020), (0.0, 0.0)), (0.0, 0.135)
 )
+# frod = Material(
+#     "FuelRod", (1.5, 0.4), (0.030, 0.30), ((0.0, 0.020), (0.0, 0.0)), (0.0, 0.135)
+# )
 
 refl = Material(
     "Reflector", (2.0, 0.3), (0.0, 0.010), ((0.0, 0.040), (0.0, 0.0)), (0.0, 0.0)
@@ -43,3 +46,6 @@ rrod = Material(
 
 M = {0: fuel, 1: frod, 2: refl, 21: rrod}
 EMPTY = -1
+
+beta = np.array([0.000215, 0.001424, 0.001274, 0.002568, 0.000748, 0.000273])
+lam = np.array([0.0124, 0.0305, 0.111, 0.301, 1.14, 3.01])

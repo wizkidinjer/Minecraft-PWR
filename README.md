@@ -1,509 +1,118 @@
 # Minecraft-PWR
+
 ### Three-Dimensional Transient Reactor Physics Simulation in Minecraft
 
 **A Python-based reactor physics framework for translating Minecraft block geometries into spatially discretized nuclear reactor models.**
 
-![Python](https://img.shields.io/badge/Python-3.x-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![NumPy](https://img.shields.io/badge/NumPy-Array%20Computing-013243?logo=numpy&logoColor=white)
 ![ParaView](https://img.shields.io/badge/ParaView-3D%20Visualization-0099CC)
 ![Status](https://img.shields.io/badge/Status-In%20Development-orange)
 
 ---
-<p align="center">
-  <img src="visuals/pv3d2.png" alt="MCCORE" width="750">
-  <img src="visuals/1DCellFluxThermal.png" alt="MCCORE" width="750">
 
+<p align="center">
+  <img src="visuals/pv3d2.png" alt="Three-dimensional reactor geometry" width="750">
+  <img src="visuals/1DCellFluxThermal.png" alt="Thermal neutron flux distribution" width="750">
 </p>
 
 ---
 
 ## Overview
 
-**Minecraft-PWR** is a three-dimensional reactor physics simulation framework designed to model a pressurized water reactor (PWR) constructed within Minecraft.
+**Minecraft-PWR** is a three-dimensional reactor physics simulation framework designed to model a pressurized water reactor (PWR) constructed for Minecraft.
 
-The project aims to translate Minecraft block coordinates and material assignments into a numerical representation suitable for solving the time-dependent multigroup neutron diffusion equations. The resulting framework is intended to support spatial neutron flux calculations, delayed neutron precursor dynamics, and transient reactor behavior.
+The framework translates block coordinates and material assignments into a structured Cartesian mesh and solves the two-group neutron diffusion equations. It supports steady-state neutron flux distributions, multiplication factor calculations, six-group delayed neutron precursor dynamics and time-dependent reactor behavior, including prescribed control rod movements.
 
 The reactor model is based on the **IAEA two-energy-group PWR benchmark**, with material cross sections and reactor configurations informed by the benchmark literature.
 
-The long-term objective is to develop a simulation that can respond to changes in reactor geometry, material placement, and control rod configurations within Minecraft.
+The long-term objective is to couple the numerical solver directly to Minecraft so that changes in reactor geometry, material placement, and control rod configurations are reflected in the simulated reactor state.
 
-### Numerical framework
+### Numerical Framework
 
 | Component | Method |
 |---|---|
 | Geometry | 2D/3D Cartesian block representation |
-| Spatial discretization | Cell-centered finite volume method (FVM), planned |
-| Energy discretization | Two-group neutron diffusion, planned |
-| Time integration | Backward Euler, planned |
-| Delayed neutron treatment | Six precursor groups, planned |
+| Boundary Condition | Robin (Zero-boundary or vacuum)
+| Spatial discretization | Cell-centered finite volume method (FVM) |
+| Energy discretization | Two-group neutron diffusion |
+| Steady-state solution | Eigenvalue power iteration |
+| Time integration | Implicit Backward Euler |
+| Delayed neutron treatment | Six precursor groups |
 | Material properties | Multigroup macroscopic cross sections |
-| Spatial indexing | Flattened Cartesian arrays |
-| Visualization | ParaView / VTK ImageData |
+| Spatial indexing | Flattened Cartesian arrays (X–Z–Y ordering) |
+| Linear algebra | NumPy and SciPy sparse matrices |
+| Temporal verification | Matrix-exponential reference solutions |
+| Visualization | Matplotlib and ParaView / VTK ImageData |
 
-> **Development status:** The repository currently contains the beginnings of the geometry construction, uniform spatial subdivision, material property definition, and visualization export systems. The coupled neutronics solver and live Minecraft integration remain development objectives.
+> **Development status:** The standalone spatial and transient neutronics solvers are provided. Live Minecraft integration is in development.
 
 ---
 
 ## Project Architecture
 
-The simulation separates **reactor geometry** from **nuclear material properties**, allowing numerical methods to operate on a consistent spatial mesh while querying material-dependent parameters independently.
+The codebase separates geometry construction, nuclear material definitions, spatial discretization, transient integration, and numerical verification into independent modules.
 
 ```text
 Minecraft-PWR/
-│
 ├── src/
-│   ├── grid.py          # Geometry, indexing, subdivision, export
-│   └── mats.py          # Nuclear materials and cross sections
-│   └── spatial.py       # Spatial discretization multigroup CC FVM
-│   └── transient.py     # Backward Euler time stepper
-│   └── intake.py        # Intakes information about the world and core for grid.py
-│   
+│   ├── grid.py          # Cartesian mesh construction, indexing, subdivision, export
+│   ├── mats.py          # Nuclear cross sections and delayed neutron data
+│   ├── spatial.py       # Multigroup finite volume operators and eigenvalue solver
+│   ├── transient.py     # Coupled flux and precursor Backward Euler solver
+│   └── intake.py        # Minecraft geometry input interface
+├── test/
+│   ├── analytical.py    # Analytical and matrix-exponential reference solutions
+
 ├── docs/                # Documentation and benchmark references
 ├── visuals/             # Visualization and generated output assets
+│   └── tests/           # Verification and transient study plots
 └── README.md
 ```
-<!-- 
-### Computational workflow
+
+### Modules
+
+| Module | Responsibility |
+|---|---|
+| `grid.py` | Converts block coordinates and material IDs into a structured, subdivided Cartesian mesh. |
+| `geom.py` | Provides reusable bare and reflected reactor configurations. |
+| `mats.py` | Defines two-group diffusion coefficients, cross sections, fission spectra, delayed neutron fractions, and precursor decay constants. |
+| `spatial.py` | Assembles sparse leakage, removal, scattering, and fission operators and calculates the steady-state flux and effective multiplication factor. |
+| `transient.py` | Advances the coupled neutron flux and six-group precursor state using Backward Euler. Updates the transient operators following control rod movement. |
+| `analytical.py` | Provides reference solutions for numerical verification. |
+
+
+### Computational Workflow
 
 ```text
-Minecraft Block Geometry
-          │
-          ▼
-   Block Coordinates
-   + Material IDs
-          │
-          ▼
-     Grid.rebuild()
-   ├─ Normalize positions
-   ├─ Generate bounding grid
-   ├─ Insert surrounding air cells
-   └─ Sort coordinates and materials
-          │
-          ▼
-    Grid.subdivide()
-   ├─ Generate local offsets
-   ├─ Construct refined mesh
-   ├─ Propagate material IDs
-   └─ Restore spatial ordering
-          │
-          ▼
-   Discretized Reactor
-          │
-          ├────────► ParaView Export
-          │
-          ▼
-   Spatial FVM Assembly
-          │
-          ▼
-  Multigroup Transient Solver
-          │
-          ▼
- Neutron Flux / Power / Kinetics
+Block Coordinates + Material IDs
+                │
+                ▼
+       Geometry and Grid
+                │
+                ▼
+      Cartesian Subdivision
+                │
+                ▼
+     Spatial FVM Assembly ◄── Nuclear Material Data
+                │
+                ▼
+      Steady-State Eigenvalue Solver
+                │
+                ▼
+     Flux and Precursor Initialization
+                │
+                ▼
+      Backward Euler Time Integration ◄── Prescribed Rod Movements
+                │
+                ├── Analytical Reference / Error Analysis
+                │
+                ▼
+      Flux, Relative Power, and Precursor Histories
+                │
+                ▼
+          Visualization
 ```
-
-The last three computational stages represent the planned solver architecture. -->
-
-<!-- ---
-
-## 1. `grid.py` — Geometry and Spatial Discretization
-
-The `Grid` class provides the geometric foundation of the reactor model. It converts a collection of Minecraft block locations and associated material IDs into a structured Cartesian representation.
-
-Instead of requiring the spatial solver to search for neighboring cells, the grid is constructed as a complete rectangular domain with a predictable flattened indexing convention.
-
-### 1.1 Grid initialization
-
-The class accepts a tuple containing two corresponding arrays:
-
-- **Coordinates:** An array of block locations in either two or three dimensions.
-- **Materials:** An integer material ID for every block.
-
-```python
-import numpy as np
-from grid import Grid
-
-coords = np.array([
-    [0, 0, 0],
-    [1, 0, 0],
-    [0, 1, 0],
-    [1, 1, 0]
-])
-
-materials = np.array([0, 1, 2, 21])
-
-grid = Grid((coords, materials))
-```
-
-Each row in the coordinate array corresponds directly to the material ID at the same index.
-
-This association is maintained throughout geometry construction and subdivision.
-
-### 1.2 Geometry normalization and padding
-
-The `rebuild()` method constructs the initial computational domain.
-
-First, the coordinates are normalized relative to their minimum values:
-
-\[
-\mathbf{x}_i'=\mathbf{x}_i-\mathbf{x}_{\min}
-\]
-
-A rectangular bounding region is then constructed using the minimum and maximum coordinate values along each spatial axis.
-
-An additional block of padding is introduced beyond the original geometry in both directions of every axis.
-
-The padding serves two purposes:
-
-1. It creates a complete Cartesian domain, including locations not explicitly occupied by the original reactor blocks.
-2. It allows neighboring cells to be accessed using a consistent indexing scheme rather than repeated coordinate searches.
-
-Padding coordinates not occupied by an existing reactor block are assigned a material ID of `-1`, representing air or an external computational region.
-
-The domain therefore becomes rectangular regardless of the original arrangement of reactor blocks.
-
-### 1.3 Coordinate indexing convention
-
-A major design choice is the ordering of the flattened spatial array.
-
-The current implementation uses:
-
-**X fastest → Z second → Y slowest**
-
-This convention treats Minecraft's Y coordinate as the vertical direction, preserving the natural interpretation of horizontal reactor layers.
-
-The ordering is implemented using NumPy's lexicographic sorting:
-
-```python
-sorter = np.lexsort((
-    map[:, 0],
-    map[:, 2],
-    map[:, 1]
-))
-```
-
-The same permutation is applied to the coordinate and material arrays, ensuring that corresponding elements remain aligned.
-
-For a rectangular grid with dimensions \(n_x,n_y,n_z\), the resulting linear index is
-
-\[
-\boxed{i=i_x+n_xi_z+n_xn_zi_y}
-\]
-
-where each spatial index begins at zero.
-
-This makes the neighbor offsets particularly convenient:
-
-| Direction | Linear index offset |
-|---|---|
-| X | \(\pm 1\) |
-| Z | \(\pm n_x\) |
-| Y | \(\pm n_xn_z\) |
-
-These offsets provide a basis for assembling the face-leakage terms of the finite-volume diffusion matrix.
-
-Neighbor accesses must still respect the physical domain boundaries.
-
-### 1.4 Uniform spatial subdivision
-
-The `subdivide()` method generates a finer computational mesh by subdividing each Minecraft block into a prescribed number of cells.
-
-```python
-grid.subdivide(Nx=5, Ny=5, Nz=5)
-```
-
-Assuming each Minecraft block represents a cube with a side length of one meter, the spatial cell widths are
-
-\[
-h_x=\frac{1}{N_x},\qquad
-h_y=\frac{1}{N_y},\qquad
-h_z=\frac{1}{N_z}
-\]
-
-For example, a subdivision of \(5\times5\times5\) produces
-
-\[
-5^3=125
-\]
-
-computational cells per original block, each with a volume of
-
-\[
-V_i=0.2^3=0.008\ \mathrm{m^3}
-\]
-
-The subdivision procedure uses NumPy broadcasting to generate all possible combinations of local spatial offsets.
-
-```python
-sublevels = np.meshgrid(
-    *[
-        np.linspace(0, 1, N + 1)[:-1]
-        for N in Ns
-    ],
-    indexing="ij"
-)
-
-sublevels = np.stack(
-    sublevels, axis=-1
-).reshape(-1, dim)
-```
-
-Each local offset is then applied to every original block:
-
-```python
-map = (
-    map[:, None, :] + sublevels[None, :, :]
-).reshape(-1, dim)
-```
-
-The expanded mesh is subsequently sorted to restore the established X–Z–Y ordering.
-
-**Material propagation**
-
-All subdivisions of an original block inherit its material ID.
-
-This is accomplished using:
-
-```python
-submats = np.repeat(
-    self.mat,
-    sublevels.shape[0]
-)
-```
-
-The coordinate and material arrays are then sorted using the same permutation, maintaining a one-to-one correspondence between every computational cell and its material.
-
-The resulting mesh is suitable for subsequent assignment of spatially dependent diffusion coefficients, cross sections, and reactor state variables.
-
-### 1.5 ParaView export
-
-The `xport()` method exports the computational mesh as a VTK ImageData (`.vti`) file using PyVista.
-
-The export includes structured grid dimensions, cell spacing, grid origin, and a material-ID field.
-
-```python
-grid.xport("reactor.vti")
-```
-
-The resulting file can be opened in ParaView to visualize reactor geometry and material distributions.
-
-The export mechanism is intended to be extended to include numerical solution fields such as neutron flux, fission power density, and delayed neutron precursor concentrations.
-
-**Current limitation:** The export uses an explicit subdivision count and assumes a regular three-dimensional mesh. The subdivision parameters supplied during export must match the current mesh.
-
----
-
-## 2. `mats.py` — Nuclear Material Definitions
-
-The `mats.py` module defines the nuclear properties associated with each reactor material.
-
-Rather than storing a separate collection of cross sections for every computational cell, each cell refers to a material definition containing the required two-group nuclear data.
-
-This separates the physical description of reactor materials from the geometric arrangement of those materials.
-
-### 2.1 Material data structure
-
-Material properties are represented using a frozen Python dataclass:
-
-```python
-@dataclass(frozen=True, slots=True)
-class Material:
-    name: str
-    D: tuple
-    abs: tuple
-    s: tuple[tuple, tuple]
-    f: tuple
-    chi: tuple = (1.0, 0.0)
-```
-
-The frozen dataclass provides an immutable material definition, while `slots=True` restricts dynamically assigned attributes and reduces instance overhead.
-
-A material contains the following nuclear parameters:
-
-| Property | Symbol | Description |
-|---|---|---|
-| `name` | — | Material identifier |
-| `D` | \(D_g\) | Group diffusion coefficients |
-| `abs` | \(\Sigma_{a,g}\) | Macroscopic absorption cross sections |
-| `s` | \(\Sigma_{s,g\rightarrow h}\) | Intergroup scattering cross sections |
-| `f` | \(\nu\Sigma_{f,g}\) | Neutron-production cross sections |
-| `chi` | \(\chi_g\) | Fission neutron spectrum |
-| `rem` | \(\Sigma_{r,g}\) | Derived removal cross sections |
-
-Here, \(g\) and \(h\) indicate neutron energy groups.
-
-### 2.2 Two-group representation
-
-The current implementation assumes two neutron energy groups, conventionally interpreted as:
-
-- **Group 1:** Fast neutrons
-- **Group 2:** Thermal neutrons
-
-Material properties are provided as tuples containing one value for each group.
-
-For example:
-
-```python
-fuel = Material(
-    "Fuel",
-    (1.5, 0.4),
-    (0.010, 0.085),
-    ((0.0, 0.020), (0.0, 0.0)),
-    (0.0, 0.135)
-)
-```
-
-The scattering matrix follows a *from-group → to-group* convention:
-
-\[
-\mathbf{\Sigma}_s=
-\begin{bmatrix}
-\Sigma_{s,1\rightarrow1} & \Sigma_{s,1\rightarrow2}\\
-\Sigma_{s,2\rightarrow1} & \Sigma_{s,2\rightarrow2}
-\end{bmatrix}
-\]
-
-This convention makes it straightforward to distinguish downscattering from upscattering.
-
-### 2.3 Automatic removal cross sections
-
-The material class provides a computed `rem` property.
-
-For energy group \(g\), the removal cross section is
-
-\[
-\boxed{
-\Sigma_{r,g}
-=
-\Sigma_{a,g}
-+
-\sum_{h\ne g}\Sigma_{s,g\rightarrow h}
-}
-\]
-
-It accounts for neutrons lost from an energy group through absorption or scattering into another energy group.
-
-The property is calculated directly from the supplied absorption and scattering data:
-
-```python
-@property
-def rem(self):
-    return tuple(
-        self.abs[h] + sum(
-            self.s[h][g]
-            for g in range(2)
-            if g != h
-        )
-        for h in range(2)
-    )
-```
-
-This avoids independently specifying removal cross sections and reduces the possibility of inconsistent nuclear data.
-
-### 2.4 Implemented materials
-
-The current module defines four reactor material configurations.
-
-| ID | Material | Description |
-|---|---|---|
-| `0` | `fuel` | Standard fuel region |
-| `1` | `frod` | Fuel region incorporating a control rod |
-| `2` | `refl` | Reflector region |
-| `21` | `rrod` | Reflector region incorporating a control rod |
-| `-1` | Air | Geometry-padding identifier used by `grid.py` |
-
-The four reactor material objects are organized in a lookup dictionary:
-
-```python
-MATERIALS = {
-    0: fuel,
-    1: frod,
-    2: refl,
-    21: rrod
-}
-```
-
-This allows the numerical solver to retrieve material properties by integer index without hardcoding individual materials into the spatial assembly routines.
-
-For example:
-
-```python
-material = MATERIALS[0]
-
-print(material.D)
-print(material.abs)
-print(material.rem)
-```
-
-The current definitions represent benchmark-style, homogenized reactor regions. They are not intended to reproduce individual fuel pellets, cladding layers, or control rod geometries explicitly.
-
-### 2.5 Role in the neutron diffusion solver
-
-The material definitions will provide the coefficients required to discretize the multigroup neutron diffusion equations.
-
-The steady-state multigroup equation may be written as
-
-\[
--\nabla\cdot(D_g\nabla\phi_g)
-+\Sigma_{r,g}\phi_g
-=
-\sum_{h\ne g}\Sigma_{s,h\rightarrow g}\phi_h
-+
-\frac{\chi_g}{k_{\mathrm{eff}}}
-\sum_h\nu\Sigma_{f,h}\phi_h
-\]
-
-where:
-
-- \(\phi_g\) is the neutron flux in energy group \(g\).
-- \(D_g\) is the diffusion coefficient.
-- \(\Sigma_{r,g}\) is the removal cross section.
-- \(\Sigma_{s,h\rightarrow g}\) is the intergroup scattering cross section.
-- \(\nu\Sigma_{f,h}\) is the neutron-production cross section.
-- \(\chi_g\) is the fission neutron spectrum.
-- \(k_{\mathrm{eff}}\) is the effective multiplication factor.
-
-The spatial grid determines cell geometry and neighboring-cell connectivity, while `mats.py` supplies the physics coefficients associated with each cell.
-
-The two modules therefore provide complementary inputs to the future numerical solver.
-
----
-
-## 3. Planned Transient Reactor Solver
-
-The next major development stage is the implementation of a three-dimensional, two-energy-group neutron diffusion solver with delayed neutron precursor dynamics.
-
-The time-dependent neutron balance equation is
-
-\[
-\frac{1}{v_g}\frac{\partial\phi_g}{\partial t}
-=
-\nabla\cdot(D_g\nabla\phi_g)
--\Sigma_{r,g}\phi_g
-+\sum_{h\ne g}\Sigma_{s,h\rightarrow g}\phi_h
-+\chi_g\left[
-(1-\beta)\sum_h\nu\Sigma_{f,h}\phi_h
-+\sum_{j=1}^{6}\lambda_jC_j
-\right]
-\]
-
-with delayed neutron precursor equations
-
-\[
-\frac{\partial C_j}{\partial t}
-=
-\beta_j\sum_g\nu\Sigma_{f,g}\phi_g
--\lambda_jC_j
-\]
-
-The planned numerical approach consists of:
-
-1. **Spatial discretization:** Cell-centered finite volume formulation with face-based neutron leakage.
-2. **Group coupling:** Simultaneous treatment of fast and thermal neutron fluxes.
-3. **Delayed neutron dynamics:** Six precursor groups with production and radioactive decay.
-4. **Implicit integration:** Backward Euler time stepping for the coupled transient system.
-5. **Minecraft interaction:** Updates to material assignments and reactor geometry in response to block changes and control rod movement.
-
-The longer-term objective is to combine these elements into a continuously updated reactor model driven by in-game geometry. -->
 
 ---
 
@@ -511,85 +120,97 @@ The longer-term objective is to combine these elements into a continuously updat
 
 ### Requirements
 
-The current geometry and export components use:
+- Python 3.10 or newer
+- NumPy — array operations and material data processing
+- SciPy — sparse matrix assembly, linear solvers, and matrix-exponential reference calculations
+- Matplotlib — numerical results and verification plots
+- PyVista — VTK mesh and solution export
+- pytest — test discovery and execution
+- ParaView (optional) — interactive visualization of exported VTK files
 
-- Python 3
-- NumPy
-- PyVista
-- Matplotlib
-- Scipy
-- Sympy
-<!-- 
+Minecraft is not required to run the standalone numerical tests.
+
+### Environment Setup
+
+From the repository root, create a virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+Activate it on Windows (PowerShell):
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+On Linux or macOS:
+
+```bash
+source .venv/bin/activate
+```
+
 Install the dependencies:
 
 ```bash
-pip install numpy pyvista matplotlib
+python -m pip install numpy scipy matplotlib pyvista sympy pytest
 ```
 
-### Example geometry
+### Running the Tests
 
-A manual three-dimensional block assembly can be created using:
+Run the tests from the repository root so that relative output paths resolve correctly. Add `src/` to the Python import path and create the plot output directory if necessary.
 
-```python
-import numpy as np
-from grid import Grid
+To list the tests discovered by pytest:
 
-A = np.array([
-    [0, 0, 0],
-    [0, 1, 0],
-    [1, 1, 0],
-    [1, 0, 0],
-    [0, 0, 1],
-    [0, 1, 1],
-    [1, 1, 1],
-    [1, 0, 1]
-])
-
-M = np.array([1, 2, 3, 4, 5, 6, 7, 8])
-
-G = Grid((A, M))
-G.subdivide(5, 5, 5)
-G.xport()
+```bash
+python -m pytest --collect-only -q
 ```
 
-This reproduces the current grid-module demonstration using test material IDs.
+To execute a particular test function or subset by name:
 
-Note that the example IDs `3` through `8` are demonstration values and are not all defined in the `MATERIALS` lookup dictionary.
+```bash
+python -m pytest .\path\to\testFile.py -s -v
+```
 
-### Viewing the mesh in ParaView
+The `-s` option displays printed iteration progress and diagnostic information. Tests that call `plt.show()` may require closing the plot window before execution continues.
 
-The exported `.vti` file can be loaded into ParaView.
+Pytest discovers tests in files named `test_*.py` or `*_test.py` by default. The included `pytest.ini` file also specifies `test*.py` for the files included in the codebase.
 
-After opening the dataset and clicking **Apply**:
+<!-- ### Test Outputs
 
-1. Set the coloring variable to `material`.
-2. Select **Surface With Edges** to display individual voxel boundaries.
-3. Apply a **Threshold** filter to isolate reactor materials and exclude the surrounding air region.
-4. Use clipping or slicing filters to inspect the internal grid structure.
+Depending on the selected test, the numerical studies may report or generate:
 
-The current export writes to the `fancy/pv/` directory relative to the program's working directory.
+- Effective multiplication factor and steady-state neutron flux distributions.
+- Spatial discretization and mesh convergence errors.
+- Transient power and delayed neutron precursor histories.
+- Comparisons between Backward Euler and matrix-exponential reference solutions.
+- Temporal convergence and relative error plots.
+- Prescribed control rod insertion and removal studies. -->
 
---- -->
+Generated study plots are written to `visuals/tests/` where configured by the individual test. Exported VTK ImageData (`.vti`) files can be opened in ParaView for three-dimensional inspection.
+
+---
 
 ## Development Roadmap
 
 - [x] Define two-group nuclear material data structures.
 - [x] Implement 2D and 3D block-coordinate input.
-- [x] Create 3D padded domains for efficient consistent indexing of material cross sections.
+- [x] Create padded Cartesian domains and consistent material indexing.
 - [x] Implement uniform Cartesian spatial subdivision.
 - [x] Propagate material assignments to subdivided cells.
-- [x] Implement initial VTK/ParaView mesh export.
+- [x] Implement VTK/ParaView mesh export.
 - [x] Implement boundary-condition treatment.
-- [x] Assemble the cell-centered finite-volume diffusion operators.
+- [x] Assemble cell-centered finite-volume diffusion operators.
 - [x] Implement the coupled two-group steady-state solver.
-- [x] Verify the numerical methods against analytical and benchmark solutions.
-- [x] Implement eigenvalue calculations for \(k\).
-- [ ] Add delayed neutron precursor groups.
-- [x] Implement backward Euler transient integration.
-- [x] Verify Transient solution convergence.
+- [x] Implement eigenvalue calculations for the effective multiplication factor.
+- [x] Implement six delayed neutron precursor groups.
+- [x] Implement Backward Euler transient integration.
+- [x] Implement prescribed control rod insertion and removal in the numerical model.
+- [x] Implement analytical and benchmark-based verification studies.
+- [x] Verify transient solution convergence.
+- [x] Export spatial neutron flux and power distributions to ParaView.
 - [ ] Develop Minecraft block-face and control rod interfaces.
 - [ ] Integrate reactor state updates with Minecraft simulation ticks.
-- [x] Export spatial neutron flux and power distributions to ParaView.
 
 Items marked complete refer to initial implementations and may require additional testing and refinement.
 
@@ -597,11 +218,13 @@ Items marked complete refer to initial implementations and may require additiona
 
 ## Benchmark and Verification
 
-The intended reactor physics reference is the IAEA two-group PWR benchmark, with cross-section data and configurations drawn from the benchmark literature available in the repository.
+The reactor physics reference is the IAEA two-group PWR benchmark, with cross-section data and configurations drawn from the benchmark literature available in the repository.
 
-The numerical model will require verification at multiple levels, including spatial discretization, material interfaces, eigenvalue calculations, and transient integration.
+The verification framework includes analytical diffusion solutions, spatial mesh convergence studies, benchmark eigenvalue comparisons, and independently calculated transient reference solutions.
 
-Planned verification methods include analytical diffusion solutions, spatial mesh convergence studies, benchmark eigenvalue comparisons, and independently calculated transient solutions.
+Spatial verification assesses the finite-volume solution and its convergence with mesh refinement. Temporal verification compares Backward Euler integration against matrix-exponential solutions of the spatially discretized flux-precursor system for fixed operator intervals. Prescribed rod movement studies evaluate the numerical response to changes in material properties and the propagation of temporal error across successive reactor configurations.
+
+Agreement with these reference solutions establishes numerical verification for the cases studied; it does not independently establish physical validation or accuracy for arbitrary reactor configurations.
 
 The benchmark reference document is available in the repository's `docs/` directory.
 
@@ -610,8 +233,6 @@ The benchmark reference document is available in the repository's `docs/` direct
 ## Contributing
 
 Minecraft-PWR is an academic and experimental scientific computing project. Contributions involving reactor physics, numerical methods, Python optimization, verification, and Minecraft integration are welcome.
-
-<!-- The codebase is being developed modularly so that its geometry, nuclear data, numerical solution, and game-interface components can be tested and improved independently. -->
 
 ---
 

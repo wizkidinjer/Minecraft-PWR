@@ -40,7 +40,7 @@ class Transient:
         return times, hist
 
 
-class T6GFull(Transient):
+class T6G(Transient):
     """monolithic 8N x 8N backward Euler, six precursor families"""
 
     def __init__(self, spatial, dt, beta, lam, v=(1.4e9, 2.2e5)):
@@ -69,10 +69,10 @@ class T6GFull(Transient):
         s, N, dt = self.spatial, self.N, self.dt
         b = self.beta.sum()
 
-        Aphi = self.M / dt + s.L - (1 - b) * s.F  # top-left
+        Mphi = self.M / dt + s.L - (1 - b) * s.F  # top-left
         T = ss.identity(6 * N) / dt + self.Lam  # bottom right
         A = ss.bmat(
-            [[Aphi, -self.D], [-self.P, T]], format="csc"
+            [[Mphi, -self.D], [-self.P, T]], format="csc"
         )  # shoutout this function
         self.lu = splu(
             A,

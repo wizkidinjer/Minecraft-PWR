@@ -1,67 +1,132 @@
 import numpy as np
-from mats import beta,lam
+from mats import beta, lam
 import matplotlib.pyplot as plt
 
-from geom import bare_core,ref_core
+from geom import bare_core, ref_core
 from transient import T6G
+from analytical import T6GExact
 
 
 def testStudy():
-    dt = 1e-4
-    tf = 0.2
-    tRod = 0.02
-    
+    dt = 1e-5
+    tf = 0.01
+    tRod = None
 
-
-    s = ref_core(shape=(2, 2, 1), subdiv=(5, 10, 5))
-    # s.moveRod(0,0,80)
-    # s.moveRod(1,1,80)
-    # s.moveRod(0,1,80)
-    # s.moveRod(1,0,80)
-    # s.moveRod(0, 0, 0)
+    s = ref_core(shape=(2, 2, 1), subdiv=(5, 1, 5))
+    s.moveRod(1, 1, 100)
+    s.moveRod(2, 1, 100)
     s.keig()
 
     print("Initial k:", s.k)
 
     T = T6G(s, dt, beta, lam)
     T.initial()
+    N = T.N
 
-    times = np.arange(round(tf / dt) + 1) * dt
-    flux = np.zeros((len(times), 2))
+    def P(phi):
+        return np.sum(s.F @ phi)
 
-    flux[0] = T.phi.reshape(2, -1).sum(axis=1)
+    P0 = P(T.phi)
+    phi0 = T.phi.copy()
+    C0 = T.C.copy()
 
-    for i in range(1, len(times)):
+    times = [0.0]
+    powers = [1.0]
+    inserted = False
 
-        if i - 1 == round(tRod / dt):
-            s.moveRod(1, 1, 100)
-            s.moveRod(0,0,100)
-            s.moveRod(0,1,100)
-            s.moveRod(1,0,100)
+    for i in range(1, round(tf / dt) + 1):
+        if i%5==0:
+            print(i)
+        if not inserted and powers[-1] <= .75:
+            tRod = times[-1]
+            iRod = len(times) - 1
+
+            # Exact solution before rod insertion
+            xact1 = T6GExact(T, np.asarray(times), phi0, C0)
+            Xpowers1 = np.array([P(f[: 2 * N]) / P0 for f in xact1])
+
+            phiRod = xact1[-1, : 2 * N].copy()
+            CRod = xact1[-1, 2 * N :].copy()
+
+            s.moveRod(1, 1, 0)
+            s.moveRod(2, 1, 0)
+            
             T.prep()
-            print("Rod inserted at:", times[i - 1])
+
+            inserted = True
+
+            print(f"Rod inserted at: {tRod}")
 
         T.step()
+        powers.append(P(T.phi) / P0)
+        times.append(i * dt)
 
-        flux[i] = T.phi.reshape(2, -1).sum(axis=1)
+        # if inserted and powers[-1] <= 0.1:
+        #     break
+
+    times = np.asarray(times)
+    powers = np.asarray(powers)
+
+    # Exact solution after rod insertion
+    if inserted:
+        xact2 = T6GExact(T, times[iRod:] - tRod, phiRod, CRod)
+        Xpowers2 = np.array([P(f[: 2 * N]) / P0 for f in xact2])
+
+        Xpowers = np.concatenate((Xpowers1, Xpowers2[1:]))
+
+    else:
+        xact = T6GExact(T, times, phi0, C0)
+        Xpowers = np.array([P(f[: 2 * N]) / P0 for f in xact])
+
+    # Relative BE error (%)
+    errors = 100 * (powers - Xpowers) / (Xpowers)
+
     s.keig()
-    print(f'Final k: {s.k}')
+    print(f"Final k: {s.k}")
+    print(f"Final time: {times[-1]}")
+    print(f"Final power: {powers[-1]}")
+    print(f"Maximum BE error: {errors.max()}%")
 
-    # Normalize relative to initial flux
-    flux /= flux[0].copy()
+    # Plot power and BE error
+    fig, ax1 = plt.subplots()
+    ax2 = ax1.twinx()
 
-    plt.figure()
-    plt.plot(times, flux[:, 0], label="Fast flux")
-    plt.plot(times, flux[:, 1], label="Thermal flux")
+    ax1.plot(times, powers, label="Backward Euler")
+    ax1.plot(times, Xpowers, "--", label="Exact")
 
-    plt.axvline(tRod, color="k", linestyle="--",
-                label="60% rod insertion")
+    ax2.plot(times, errors, color="red", label="BE error")
 
-    plt.xlabel("Time (s)")
-    plt.ylabel("Relative flux")
-    plt.legend()
-    plt.grid()
+    if inserted:
+        ax1.axvline(tRod, color="k", linestyle="--", label="100% rod insertion")
+
+    ax1.set_xlabel("Time (s)")
+    ax1.set_ylabel("Relative power")
+    ax2.set_ylabel("Relative BE error (%)", color="red")
+    ax2.tick_params(axis="y", labelcolor="red")
+
+    # ax1.set_yscale("log")
+    ax1.grid()
+    # Align zero error with relative power of 1
+    ymin, ymax = ax1.get_ylim()
+
+    # Ensure power limits encompass 1
+    ymin = min(ymin, 0.99)
+    ymax = max(ymax, 1.01)
+    ax1.set_ylim(ymin, ymax)
+
+    # Scale error axis to match relative power axis
+    scale = 1.1 * max(
+        abs(min(errors.min(), 0)) / (1 - ymin), max(errors.max(), 0) / (ymax - 1), 1e-12
+    )
+
+    ax2.set_ylim((ymin - 1) * scale, (ymax - 1) * scale)
+
+    ax1.axhline(1, color="gray", linestyle=":", alpha=0.6)
+
+    lines1, labels1 = ax1.get_legend_handles_labels()
+    lines2, labels2 = ax2.get_legend_handles_labels()
+    ax1.legend(lines1 + lines2, labels1 + labels2)
+
     plt.tight_layout()
-
     plt.savefig("visuals/tests/rodStudy.png", dpi=300)
     plt.show()

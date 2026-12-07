@@ -8,6 +8,7 @@ from mats import M
 import numpy as np
 import scipy.sparse as ss
 
+
 class Sptl:
     def __init__(self, grid: Grid):
         self.grid = grid
@@ -18,6 +19,7 @@ class Sptl:
 
         # original indices where active cells are
         self.activeIDX = np.where(self.grid.mat >= 0)[0]
+        self.coords = self.grid.map[self.activeIDX]
         # index of actualcompressed 3d map
 
         # LOOPING ARRAY MAIN: gives material of each cell of interest
@@ -219,3 +221,17 @@ class Sptl:
 
         img.save("visuals/pv/" + filename)
         print("VTK saved")
+
+    def rodIDX(self, x: int, z: int):
+        """x and z are which block's rod you want to move"""
+        x, z = x + 0.4, z + 0.4
+        xclose = np.isclose(self.coords[:, 0], x)
+        zclose = np.isclose(self.coords[:, 2], z)
+        return np.where(xclose & zclose)[0]
+        # finds the indices that matches x AND z location of interest
+
+    def replace(self, idx, matID, alfa=0):
+        self.grid.mat[self.activeIDX[idx]] = matID
+        self.active[idx] = matID
+        # replace the material in both the active array and the total mat array
+        self.build(alfa)

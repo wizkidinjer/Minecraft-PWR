@@ -8,9 +8,10 @@ from geom import bare_core, myCore
 from transient import T6GFull
 
 
-def test_transient():
+def vis_transient():
+    """visualize transient solutions with various dt"""
     print()
-    s = bare_core(shape=(1, 1, 1), mat=0, subdiv=5)
+    s = bare_core(shape=(1, 1, 1), mat=0, subdiv=4)
     # s=myCore()
     ############# 5 1 5 is delayed supercrit situation
     print(f'k= {s.k}')
@@ -70,7 +71,7 @@ def test_transient():
 
     fig.tight_layout()
     plt.show()
-
+    
 
 if __name__ == "__main__":
-    test_transient()
+    vis_transient()

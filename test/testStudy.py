@@ -9,7 +9,7 @@ from analytical import T6GExact
 
 def testStudy():
     dt = 1e-5
-    tf = 0.01
+    tf = 1
     tRod = None
 
     s = ref_core(shape=(2, 2, 1), subdiv=(5, 1, 5))
@@ -35,9 +35,9 @@ def testStudy():
     inserted = False
 
     for i in range(1, round(tf / dt) + 1):
-        if i%5==0:
+        if i % 5 == 0:
             print(i)
-        if not inserted and powers[-1] <= .75:
+        if not inserted and powers[-1] <= 0.75:
             tRod = times[-1]
             iRod = len(times) - 1
 
@@ -50,7 +50,7 @@ def testStudy():
 
             s.moveRod(1, 1, 0)
             s.moveRod(2, 1, 0)
-            
+
             T.prep()
 
             inserted = True
@@ -67,7 +67,7 @@ def testStudy():
     times = np.asarray(times)
     powers = np.asarray(powers)
 
-    # Exact solution after rod insertion
+    # exact after rod
     if inserted:
         xact2 = T6GExact(T, times[iRod:] - tRod, phiRod, CRod)
         Xpowers2 = np.array([P(f[: 2 * N]) / P0 for f in xact2])
@@ -78,7 +78,7 @@ def testStudy():
         xact = T6GExact(T, times, phi0, C0)
         Xpowers = np.array([P(f[: 2 * N]) / P0 for f in xact])
 
-    # Relative BE error (%)
+    # Relative BE error
     errors = 100 * (powers - Xpowers) / (Xpowers)
 
     s.keig()
@@ -87,7 +87,7 @@ def testStudy():
     print(f"Final power: {powers[-1]}")
     print(f"Maximum BE error: {errors.max()}%")
 
-    # Plot power and BE error
+    # plot power and BE error
     fig, ax1 = plt.subplots()
     ax2 = ax1.twinx()
 
@@ -106,7 +106,7 @@ def testStudy():
 
     # ax1.set_yscale("log")
     ax1.grid()
-    # Align zero error with relative power of 1
+    # align zero error with relative power of 1
     ymin, ymax = ax1.get_ylim()
 
     # Ensure power limits encompass 1
@@ -122,6 +122,12 @@ def testStudy():
     ax2.set_ylim((ymin - 1) * scale, (ymax - 1) * scale)
 
     ax1.axhline(1, color="gray", linestyle=":", alpha=0.6)
+    ax2.axvline(
+        times[errors[2000:].argmin() + 2000],
+        color="green",
+        linestyle=":",
+        label=f"Min. Error = {errors[2000:].min():.4f}%",
+    )
 
     lines1, labels1 = ax1.get_legend_handles_labels()
     lines2, labels2 = ax2.get_legend_handles_labels()

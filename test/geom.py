@@ -8,9 +8,12 @@ def homogeneous(shape=(2, 2, 2), mat=0, subdiv=4):
 
     coords = np.indices(shape).reshape(dim, -1).T
     mats = np.full(len(coords), mat)
-
+    # print(mats)
+    # mats[len(coords)//2:]=1
+    
     G = Grid((coords, mats))
     G.subdivide(*([subdiv] * dim))
+    # print(G.mat)
 
     return G
 

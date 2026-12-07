@@ -11,11 +11,11 @@ lam = np.array([0.0124, 0.0305, 0.111, 0.301, 1.14, 3.01])
 
 def convergence():
     """solves temporal error with exact from T6GExact() and T6G()"""
-    dts = 1e-6 * 2.0 ** np.arange(5)
+    dts = 1e-6 * 2.0 ** np.arange(6)
     errors = []
 
     tf = 1.6e-3
-    s = bare_core(shape=(2, 2, 2), subdiv=2)
+    s = bare_core(shape=(2, 1, 1), subdiv=3)
 
     for dt in dts:
         T = T6G(s, dt, beta, lam)
@@ -42,7 +42,7 @@ def plot_convergence(dts, errors):
     plt.figure()
 
     plt.loglog(dts, errors, "o-", label="Numerical")
-    plt.loglog(dts, errors[-1] * 2(dts / dts[-1]), "k--", label="First order")
+    plt.loglog(dts, errors[-1] * 2*(dts / dts[-1]), "k--", label="First order")
 
     plt.xlabel("dt (s)")
     plt.ylabel("Error")
@@ -55,16 +55,23 @@ def plot_convergence(dts, errors):
 
 
 def testTemporalConvergence():
-    """prints convergence rates and values"""
-    print()
+    """Prints convergence rates and values"""
     dts, errors = convergence()
 
     order = np.log(errors[:-1] / errors[1:]) / np.log(dts[:-1] / dts[1:])
 
-    for k in range(len(errors)):
-        print(dts[k], "   ", errors[k])
+    print(f"\n{'Temporal Convergence':^65}")
+    print("=" * 65)
+    print(f"{'dt (s)':>16} {'Error':>16} {'Error/Prev':>14} {'Order':>12}")
+    print("-" * 65)
 
-    print("Observed order:", order)
+    for i in range(len(dts)):
+        ratio = f"{errors[i] / errors[i-1]:.5f}" if i > 0 else "-"
+        p = f"{order[i-1]:.5f}" if i > 0 else "-"
+
+        print(f"{dts[i]:>16.6e} {errors[i]:>16.6e} {ratio:>14} {p:>12}")
+
+    print("=" * 65)
 
     plot_convergence(dts, errors)
 

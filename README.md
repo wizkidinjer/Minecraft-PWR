@@ -121,7 +121,11 @@ Generated study plots are written to `visuals/tests/` where configured by the in
 - Figure 7 is reproducible by running `testStudyDbl.py` with pytest 
 
 # Sandbox Usage
-`main.py` is the main sandbox file to test the behavior of the reactor. It will product `.vti` files of the transient state initialized by the user. `testTrans.py` can be run instead with pytest to plot the flux growth/decay in time.
+`main.py` is the main sandbox file to test the behavior of the reactor. It will product `.vti` files of the transient state initialized by the user. `testTrans.py` is much more concise and can be run instead with pytest to simply plot the flux growth/decay in time.
+
+`main.py` is initialized with the user settings on lines `19-29` and upon running it will ask the user if they intend to move rods to various heights. The default
+
+If using the sandbox, it is important to have ParaView installed to be able to view the spatial fluxes and temporal behavior of the core. Open the resulting `transient.pvd` file returned in `visuals/pv/sandbox/` in ParaView, change the Coloring drop-down to select a state variable to visualize, and change the Representation drop-down to "Volume."
 
 ---
 

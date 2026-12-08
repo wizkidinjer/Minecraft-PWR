@@ -49,73 +49,6 @@ The long-term objective is to couple the numerical solver directly to Minecraft 
 
 ---
 
-## Project Architecture
-
-The codebase separates geometry construction, nuclear material definitions, spatial discretization, transient integration, and numerical verification into independent modules.
-
-```text
-Minecraft-PWR/
-├── src/
-│   ├── grid.py          # Cartesian mesh construction, indexing, subdivision, export
-│   ├── mats.py          # Nuclear cross sections and delayed neutron data
-│   ├── spatial.py       # Multigroup finite volume operators and eigenvalue solver
-│   ├── transient.py     # Coupled flux and precursor Backward Euler solver
-│   └── intake.py        # Minecraft geometry input interface
-├── test/
-│   ├── analytical.py    # Analytical and matrix-exponential reference solutions
-
-├── docs/                # Documentation and benchmark references
-├── visuals/             # Visualization and generated output assets
-│   └── tests/           # Verification and transient study plots
-└── README.md
-```
-
-<!-- ### Modules
-
-| Module | Responsibility |
-|---|---|
-| `grid.py` | Converts block coordinates and material IDs into a structured, subdivided Cartesian mesh. |
-| `geom.py` | Provides reusable bare and reflected reactor configurations. |
-| `mats.py` | Defines two-group diffusion coefficients, cross sections, fission spectra, delayed neutron fractions, and precursor decay constants. |
-| `spatial.py` | Assembles sparse leakage, removal, scattering, and fission operators and calculates the steady-state flux and effective multiplication factor. |
-| `transient.py` | Advances the coupled neutron flux and six-group precursor state using Backward Euler. Updates the transient operators following control rod movement. |
-| `analytical.py` | Provides reference solutions for numerical verification. | -->
-
-
-<!-- ### Computational Workflow
-
-```text
-Block Coordinates + Material IDs
-                │
-                ▼
-       Geometry and Grid
-                │
-                ▼
-      Cartesian Subdivision
-                │
-                ▼
-     Spatial FVM Assembly ◄── Nuclear Material Data
-                │
-                ▼
-      Steady-State Eigenvalue Solver
-                │
-                ▼
-     Flux and Precursor Initialization
-                │
-                ▼
-      Backward Euler Time Integration ◄── Prescribed Rod Movements
-                │
-                ├── Analytical Reference / Error Analysis
-                │
-                ▼
-      Flux, Relative Power, and Precursor Histories
-                │
-                ▼
-          Visualization
-``` -->
-
----
-
 ## Installation and Usage
 
 ### Requirements
@@ -178,16 +111,6 @@ Pytest discovers tests in files named `test_*.py` or `*_test.py` by default. The
 
 
 
-<!-- ### Test Outputs
-
-Depending on the selected test, the numerical studies may report or generate:
-
-- Effective multiplication factor and steady-state neutron flux distributions.
-- Spatial discretization and mesh convergence errors.
-- Transient power and delayed neutron precursor histories.
-- Comparisons between Backward Euler and matrix-exponential reference solutions.
-- Temporal convergence and relative error plots.
-- Prescribed control rod insertion and removal studies. -->
 
 Generated study plots are written to `visuals/tests/` where configured by the individual test. Exported VTK ImageData (`.vti`) files can be opened in ParaView for three-dimensional inspection.
 
@@ -197,8 +120,36 @@ Generated study plots are written to `visuals/tests/` where configured by the in
 - Figure 5 and Figure 6 are reproducible by modifying `tf` on line 12 on `testStudy.py` and swapping lines 16-17 and 51-52
 - Figure 7 is reproducible by running `testStudyDbl.py` with pytest 
 
-# Usage
-`main.py` is the main sandbox file to test the behavior of the reactor. It will product `.vti` files of the transient state initialized by the user. 
+# Sandbox Usage
+`main.py` is the main sandbox file to test the behavior of the reactor. It will product `.vti` files of the transient state initialized by the user. `testTrans.py` can be run instead with pytest to plot the flux growth/decay in time.
+
+---
+
+## Project Architecture
+
+The codebase separates geometry construction, nuclear material definitions, spatial discretization, transient integration, and numerical verification into independent modules.
+
+```text
+Minecraft-PWR/
+├── src/
+│   ├── grid.py          # Cartesian mesh construction, indexing, and subdivision
+│   ├── mats.py          # Nuclear cross sections and delayed neutron data
+│   ├── spatial.py       # Multigroup finite volume operators and eigenvalue solver
+│   └── transient.py     # Coupled flux and precursor Backward Euler solver
+├── test/
+│   ├── analytical.py    # Analytical and matrix-exponential reference solutions
+│   ├── geom.py          # Bare and reflected core geometry construction
+│   ├── main.py          # User-configurable reactor sandbox and ParaView export
+│   ├── testSpatial.py   # Spatial solution verification and convergence
+│   ├── testStudy.py     # Single control rod insertion transient study
+│   ├── testStudyDbl.py  # Control rod insertion and withdrawal transient study
+│   ├── testTConv.py     # Temporal convergence verification
+│   └── testTrans.py     # Transient solver testing
+├── docs/                # Documentation and benchmark references
+├── visuals/             # Visualization and generated output assets
+│   └── tests/           # Verification and transient study plots
+└── README.md
+```
 
 ---
 

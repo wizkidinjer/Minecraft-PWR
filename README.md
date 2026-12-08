@@ -70,7 +70,7 @@ Minecraft-PWR/
 └── README.md
 ```
 
-### Modules
+<!-- ### Modules
 
 | Module | Responsibility |
 |---|---|
@@ -79,10 +79,10 @@ Minecraft-PWR/
 | `mats.py` | Defines two-group diffusion coefficients, cross sections, fission spectra, delayed neutron fractions, and precursor decay constants. |
 | `spatial.py` | Assembles sparse leakage, removal, scattering, and fission operators and calculates the steady-state flux and effective multiplication factor. |
 | `transient.py` | Advances the coupled neutron flux and six-group precursor state using Backward Euler. Updates the transient operators following control rod movement. |
-| `analytical.py` | Provides reference solutions for numerical verification. |
+| `analytical.py` | Provides reference solutions for numerical verification. | -->
 
 
-### Computational Workflow
+<!-- ### Computational Workflow
 
 ```text
 Block Coordinates + Material IDs
@@ -112,7 +112,7 @@ Block Coordinates + Material IDs
                 │
                 ▼
           Visualization
-```
+``` -->
 
 ---
 
@@ -126,7 +126,7 @@ Block Coordinates + Material IDs
 - Matplotlib — numerical results and verification plots
 - PyVista — VTK mesh and solution export
 - pytest — test discovery and execution
-- ParaView (optional) — interactive visualization of exported VTK files
+- ParaView — interactive visualization of exported VTI files
 
 Minecraft is not required to run the standalone numerical tests.
 
@@ -176,6 +176,8 @@ The `-s` option displays printed iteration progress and diagnostic information. 
 
 Pytest discovers tests in files named `test_*.py` or `*_test.py` by default. The included `pytest.ini` file also specifies `test*.py` for the files included in the codebase.
 
+
+
 <!-- ### Test Outputs
 
 Depending on the selected test, the numerical studies may report or generate:
@@ -188,6 +190,15 @@ Depending on the selected test, the numerical studies may report or generate:
 - Prescribed control rod insertion and removal studies. -->
 
 Generated study plots are written to `visuals/tests/` where configured by the individual test. Exported VTK ImageData (`.vti`) files can be opened in ParaView for three-dimensional inspection.
+
+# Reproducing plots in the report
+- Figure 2 is reproduced by running `testSpatial.py` with pytest
+- Figure 3 is reproduced by running `testTConv.py` with pytest
+- Figure 5 and Figure 6 are reproducible by modifying `tf` on line 12 on `testStudy.py` and swapping lines 16-17 and 51-52
+- Figure 7 is reproducible by running `testStudyDbl.py` with pytest 
+
+# Usage
+`main.py` is the main sandbox file to test the behavior of the reactor. It will product `.vti` files of the transient state initialized by the user. 
 
 ---
 

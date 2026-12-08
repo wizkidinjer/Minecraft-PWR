@@ -15,6 +15,7 @@ class Material:  # nvm i dont
 
     @property
     def rem(self):
+        """make removals"""
         return tuple(
             self.a[h] + sum(self.s[h][g] for g in range(2) if g != h) for h in range(2)
         )

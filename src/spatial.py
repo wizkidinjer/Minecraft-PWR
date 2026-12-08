@@ -26,6 +26,7 @@ class Sptl:
         self.active = self.grid.mat[self.activeIDX]  # row i is active[i]
 
     def matCoef(self):
+        """build vectors of material values for easy access"""
         n = len(self.active)  # total num cells
 
         self.D = np.zeros((n, 2))  # all these are [cell, group]
@@ -45,6 +46,7 @@ class Sptl:
             self.chi[mask] = material.chi
 
     def build(self, alfa=0):
+        """build the loss and gain matrices without delayed neutrons"""
         self.matCoef()
 
         Nx = self.N[0]
@@ -153,8 +155,10 @@ class Sptl:
         #     print(f"{name}: {memory / 1024**2:.3f} MB")
 
     def keig(self, tol=1e-10, maxit=10_000):
+        
         """L0= 1/k F0
-        L0^w+1 = 1/k F0^w"""
+        L0^w+1 = 1/k F0^w
+        solves k eigenvalue problem via power iteration. currently uses LU factoring"""
         L = self.L
         F = self.F
 
@@ -194,6 +198,7 @@ class Sptl:
         raise RuntimeError("k EIGENVALUE POWER DID NOT CONVERGE")
 
     def export(self, phi, filename="flux.vti"):
+        """export flux results to vti/vtks"""
         import pyvista as pv
 
         Nx, Ny, Nz = map(int, self.N)

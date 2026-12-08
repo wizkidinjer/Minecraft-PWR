@@ -112,6 +112,7 @@ class Grid:
 
 
     def plot(self):
+        """plots the grid"""
         coo = self.map
         h = getattr(self, "h", np.ones(coo.shape[1]))
         pts = coo + h / 2
@@ -132,6 +133,7 @@ class Grid:
         plt.show()
 
     def xport(self, filename="grid.vti", Nx=5, Ny=5, Nz=5):
+        """export 3d grid to paraview for visualization"""
         # self.N=np.array([Nx,Ny,Nz])
         # h = 1 / self.N
         h=self.h

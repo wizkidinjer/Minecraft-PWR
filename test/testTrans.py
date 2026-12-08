@@ -4,7 +4,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 from geom import bare_core, myCore
-from transient import T6GFull
+from transient import T6G
 
 
 def vis_transient():

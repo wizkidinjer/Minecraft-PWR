@@ -98,14 +98,14 @@ def testStudy():
             (Xpowers1, Xpowers2[1:], Xpowers3[1:])
         )
 
-    # Exact if rods were inserted but not removed
+    # if rods were inserted and not removed
     elif inserted:
         xact2 = T6GExact(T, times[iRod:] - tRod, phiRod, CRod)
         Xpowers2 = np.array([P(f[: 2 * N]) / P0 for f in xact2])
 
         Xpowers = np.concatenate((Xpowers1, Xpowers2[1:]))
 
-    # Exact if rods never moved
+    # if rods never moced
     else:
         xact = T6GExact(T, times, phi0, C0)
         Xpowers = np.array([P(f[: 2 * N]) / P0 for f in xact])

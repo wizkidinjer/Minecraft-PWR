@@ -201,6 +201,11 @@ The benchmark reference document is available in the repository's `docs/` direct
 Minecraft-PWR is an academic and experimental scientific computing project. Contributions involving reactor physics, numerical methods, Python optimization, verification, and Minecraft integration are welcome.
 
 ---
+<p align="center">
+  <img src="visuals/fast.gif" alt="Fast flux transient" width="49%">
+  <img src="visuals/thermal.gif" alt="Thermal flux transient" width="49%">
+</p>
+---
 
 **Minecraft-PWR**  
 *inji*
